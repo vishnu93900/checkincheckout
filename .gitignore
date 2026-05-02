@@ -1,0 +1,10 @@
+target/
+*.log
+*.tmp
+*.DS_Store
+/.idea/
+/.vscode/
+**/classes/
+**/generated/
+**/mvnw*
+**/.mvn/

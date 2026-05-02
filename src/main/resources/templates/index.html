@@ -1,0 +1,1321 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Check-in & Checkout</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #020617;
+            --panel: rgba(15, 23, 42, 0.92);
+            --accent: #6ee7b7;
+            --accent-2: #3b82f6;
+            --text: #e2e8f0;
+            --border: rgba(110, 231, 183, 0.15);
+            --shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, rgba(59, 130, 246,0.18), transparent 36%),
+                        radial-gradient(circle at bottom right, rgba(110, 231, 183,0.16), transparent 30%),
+                        linear-gradient(135deg, #060b17 0%, #091123 100%);
+            color: var(--text);
+            font-family: Inter, system-ui, sans-serif;
+        }
+        .page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+        header {
+            display: grid;
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        header h1 {
+            font-size: clamp(2.4rem, 3vw, 4rem);
+            margin: 0;
+            letter-spacing: -0.04em;
+        }
+        header p {
+            max-width: 760px;
+            line-height: 1.7;
+            opacity: 0.85;
+        }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+            padding: 28px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 420px) 1fr;
+            gap: 24px;
+        }
+        .card {
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+        }
+        .card-header {
+            padding: 22px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .badge {
+            display: inline-flex;
+            padding: 10px 14px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+            background: rgba(110, 231, 183, 0.14);
+            color: #b9f6d1;
+        }
+        .brand-panel {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(110, 231, 183, 0.18);
+            border-radius: 28px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+            padding: 26px 28px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .brand-grid {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 22px;
+            align-items: center;
+        }
+        .brand-logo {
+            width: 120px;
+            height: 120px;
+            border-radius: 28px;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(circle at top left, rgba(59, 130, 246, 0.22), transparent 36%),
+                        radial-gradient(circle at bottom right, rgba(110, 231, 183, 0.18), transparent 30%),
+                        linear-gradient(180deg, rgba(15, 23, 42, 1), rgba(11, 25, 46, 1));
+            border: 1px solid rgba(110, 231, 183, 0.18);
+        }
+        .brand-logo svg {
+            width: 72px;
+            height: 72px;
+            fill: #7dd3fc;
+        }
+        .brand-copy h2 {
+            margin: 0 0 10px;
+            font-size: clamp(1.75rem, 2vw, 2.4rem);
+            letter-spacing: -0.03em;
+        }
+        .brand-copy p {
+            margin: 6px 0;
+            opacity: 0.88;
+            line-height: 1.6;
+        }
+        .brand-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .brand-meta span {
+            display: inline-flex;
+            padding: 10px 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.92rem;
+            opacity: 0.85;
+        }
+        .field {
+            margin-bottom: 18px;
+        }
+        .field label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+        .field input, .field textarea, .field select {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            background: rgba(15, 23, 42, 0.82);
+            color: var(--text);
+            border-radius: 16px;
+            padding: 14px 16px;
+            font-size: 1rem;
+            transition: border-color 0.2s ease;
+        }
+        .field input:focus, .field textarea:focus, .field select:focus {
+            border-color: rgba(59, 130, 246, 0.8);
+            outline: none;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 10px;
+        }
+        .btn {
+            border: none;
+            border-radius: 18px;
+            padding: 14px 22px;
+            cursor: pointer;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #08101b;
+            box-shadow: 0 18px 46px rgba(110, 231, 183, 0.16);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .stat-grid {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-top: 24px;
+        }
+        .stat {
+            padding: 20px;
+            border-radius: 22px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .stat strong { display: block; font-size: 1.8rem; }
+        .stat span { opacity: 0.78; }
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 16px;
+            background: rgba(59, 130, 246, 0.12);
+            color: #c7d2fe;
+            font-weight: 700;
+            margin-bottom: 16px;
+            border: 1px solid rgba(59, 130, 246, 0.18);
+        }
+        .section-label.admin {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.18);
+            color: #d9f99d;
+        }
+        .mode-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            border-radius: 20px;
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(110, 231, 183, 0.10);
+        }
+        .mode-banner span {
+            font-size: 0.95rem;
+            opacity: 0.78;
+        }
+        .mode-banner .mode-active {
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .top-nav {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+        .tab-button {
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(15, 23, 42, 0.75);
+            color: var(--text);
+            padding: 12px 20px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+            font-weight: 700;
+        }
+        .tab-button:hover {
+            transform: translateY(-1px);
+        }
+        .tab-button.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #08101b;
+            border-color: transparent;
+        }
+        .tab-info {
+            margin-bottom: 22px;
+            color: rgba(226, 232, 240, 0.84);
+            font-size: 0.98rem;
+            line-height: 1.6;
+        }
+        .admin-note {
+            margin-top: 12px;
+            color: rgba(226, 232, 240, 0.85);
+            font-size: 0.95rem;
+            border-left: 3px solid rgba(16, 185, 129, 0.5);
+            padding-left: 14px;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 26px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+        }
+        th, td {
+            text-align: left;
+            padding: 16px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 0.95rem;
+        }
+        th { color: #94a3b8; letter-spacing: 0.02em; }
+        tbody tr:hover { background: rgba(255,255,255,0.03); }
+        .status-chip {
+            display: inline-flex;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+        .status-in { background: rgba(34,197,94,0.12); color: #a7f3d0; }
+        .status-out { background: rgba(248,113,113,0.14); color: #fecaca; }
+        .status-pending { background: rgba(59,130,246,0.14); color: #bfdbfe; }
+        .warning-row {
+            background: rgba(248,113,113,0.12);
+        }
+        .graph-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .graph-bar {
+            flex: 1;
+            min-width: 120px;
+            height: 18px;
+            border-radius: 999px;
+            background: rgba(59,130,246,0.22);
+            position: relative;
+            overflow: hidden;
+            margin-left: 14px;
+        }
+        .graph-bar span {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            opacity: 0.92;
+        }
+        .glow-card {
+            position: relative;
+        }
+        .glow-card::after {
+            content: "";
+            position: absolute;
+            inset: -16px;
+            background: radial-gradient(circle at top left, rgba(59,130,246,0.24), transparent 30%),
+                        radial-gradient(circle at bottom right, rgba(110,231,183,0.2), transparent 28%);
+            filter: blur(28px);
+            z-index: -1;
+        }
+        .location-chip {
+            display: inline-flex;
+            gap: 10px;
+            align-items: center;
+            padding: 11px 16px;
+            border-radius: 18px;
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(110, 231, 183, 0.14);
+        }
+        .location-chip svg { width: 18px; height: 18px; fill: var(--accent); }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            z-index: 1000;
+        }
+        .modal {
+            width: min(480px, 100%);
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(110, 231, 183, 0.18);
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 36px 80px rgba(0,0,0,0.45);
+            position: relative;
+        }
+        .modal h3 {
+            margin-top: 0;
+            margin-bottom: 18px;
+            font-size: 1.6rem;
+        }
+        .modal-close {
+            background: transparent;
+            color: #cbd5e1;
+            border: none;
+            position: absolute;
+            right: 24px;
+            top: 24px;
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+        @media (max-width: 900px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .stat-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 620px) {
+            .page { padding: 20px; }
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .actions { flex-direction: column; }
+            .tab-button { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <div>
+            <span class="badge">Staff Tracker • Mobile friendly</span>
+            <h1>Pawan Children’s Care Hospital</h1>
+            <p>Staff can log in, check in and check out once per shift, request leave from a calendar and admins can approve requests or add new staff.</p>
+        </div>
+    </header>
+
+    <div class="brand-panel">
+        <div class="brand-grid">
+            <div class="brand-logo">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M42.8 16.8c0 8.6-7 15.5-15.5 15.5S11.8 25.4 11.8 16.8C11.8 9.8 16.8 4.8 23.8 4.8c4.8 0 8.9 2.8 10.9 6.8 2-4 6.1-6.8 10.9-6.8 7 0 12 5 12 12zM31.3 37.5c7.7 0 14-6.3 14-14h4c0 9.9-8.1 18-18 18s-18-8.1-18-18h4c0 7.7 6.3 14 14 14zM22.5 50.5c-1.9-1.3-4.3-2.1-6.9-2.1-3.9 0-7.4 1.8-9.8 4.6l-1.5 1.7h35.7l-1.4-1.7c-2.3-2.8-5.8-4.6-9.6-4.6-2.6 0-5 0.8-6.8 2.1z"/></svg>
+            </div>
+            <div class="brand-copy">
+                <span class="badge">Doctor Dashboard</span>
+                <h2>Dr. Y. Pavan Kumar, M.D.</h2>
+                <p>MBBS | K.M.C. (kurnool) | MD DCH (K.M.C. Warangal)</p>
+                <p>Pediatrician & Neonatologist</p>
+                <div class="brand-meta">
+                    <span>APMC Reg: APMCT2367</span>
+                    <span>pawanchildrenscare@gmail.com</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="top-nav">
+        <button class="tab-button active" id="staffTabBtn" type="button" onclick="setActiveTab('staff')">Staff Dashboard</button>
+        <button class="tab-button" id="adminTabBtn" type="button" onclick="setActiveTab('admin')">Admin Console</button>
+    </div>
+    <div class="tab-info" id="tabInfo">Use the staff tab to submit your own check-in and check-out. Only your records are shown here.</div>
+    <div class="mode-banner">
+        <span id="roleModeLabel">Staff view</span>
+        <span id="adminStatus">Not logged in as admin.</span>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <div class="panel card glow-card" id="staffPanel">
+                <div class="card-header">
+                    <div>
+                        <h2 style="margin:0;">Staff Check-In / Check-Out</h2>
+                        <p style="margin: 8px 0 0; opacity:0.8;">Login to start a session. Check out only after a valid check-in.</p>
+                    </div>
+                    <span class="badge">Staff mode</span>
+                </div>
+
+                <div style="padding: 0 24px 24px;">
+                    <div class="field hidden" id="loggedInBlock">
+                        <label>Logged in as</label>
+                        <div class="location-chip" id="loggedInName">Not logged in</div>
+                    </div>
+                    <div class="field hidden" id="checkinStatusBlock">
+                        <label>Check-in status</label>
+                        <div class="location-chip" id="checkinStatus">Not checked in</div>
+                    </div>
+                    <div class="field hidden" id="checkinDetailsBlock">
+                        <label>Current captured location</label>
+                        <div class="location-chip" id="locationChip">
+                            <svg viewBox="0 0 24 24"><path d="M12 2C8.14 2 5 5.14 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.86-3.14-7-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"></path></svg>
+                            <span id="locationText">Allow location access for live check-in</span>
+                        </div>
+                    </div>
+                    <div class="actions" id="loginActionRow">
+                        <button class="btn btn-primary" type="button" onclick="showLoginModal()">Login</button>
+                    </div>
+                    <div class="actions hidden" id="staffActionRow">
+                        <button class="btn btn-primary" id="checkInButton" type="button" onclick="submitAction('Check In')">Check In</button>
+                        <button class="btn btn-secondary" id="checkOutButton" type="button" onclick="submitAction('Check Out')">Check Out</button>
+                        <button class="btn btn-secondary" type="button" onclick="staffLogout()">Logout</button>
+                    </div>
+
+                    <div class="field">
+                        <label for="note">Location / Checkpoint</label>
+                        <select id="note">
+                            <option value="Reception">Reception</option>
+                            <option value="OPD">OPD</option>
+                            <option value="Ward">Ward</option>
+                            <option value="Emergency">Emergency</option>
+                            <option value="Pharmacy">Pharmacy</option>
+                            <option value="Lab">Lab</option>
+                            <option value="Home Visit">Home Visit</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="panel card hidden" id="leaveCard" style="margin-top: 16px; padding: 20px;">
+                        <div class="card-header" style="padding: 16px 18px;">
+                            <h3 style="margin:0; font-size:1.1rem;">Leave request</h3>
+                            <span class="badge">Pending approval</span>
+                        </div>
+                        <div style="padding: 16px 0 0;">
+                            <div class="field">
+                                <label for="leaveDate">Leave date</label>
+                                <input id="leaveDate" type="date" />
+                            </div>
+                            <div class="field">
+                                <label for="leaveNote">Reason</label>
+                                <textarea id="leaveNote" rows="3" placeholder="Reason for leave"></textarea>
+                            </div>
+                            <div class="actions">
+                                <button class="btn btn-primary" type="button" onclick="submitLeaveRequest()">Submit leave request</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap" style="margin-top: 18px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Staff</th>
+                                        <th>Date</th>
+                                        <th>Reason</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leaveRequestsBody">
+                                    <tr><td colspan="5" style="opacity:.8; padding: 20px;">Loading requests...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="stat-grid">
+                        <div class="stat">
+                            <span>Total sessions</span>
+                            <strong id="totalCount">0</strong>
+                        </div>
+                        <div class="stat">
+                            <span>Last action</span>
+                            <strong id="lastEvent">—</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel card hidden" id="adminPanel">
+                <div class="card-header">
+                    <div>
+                        <h2 style="margin:0;">Admin Console</h2>
+                        <p style="margin: 8px 0 0; opacity:0.8;">Log in as superuser or admin staff to manage users and leave requests.</p>
+                    </div>
+                    <span class="badge">Admin mode</span>
+                </div>
+                <div style="padding: 0 24px 24px;">
+                    <div class="field">
+                        <label for="adminPassword">Admin Password</label>
+                        <input id="adminPassword" type="password" placeholder="Enter admin password" />
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-secondary" type="button" onclick="adminLogin()">Admin login</button>
+                        <button class="btn btn-secondary" type="button" onclick="adminLogout()">Logout</button>
+                    </div>
+                    <div class="admin-note">Admins can add new staff, grant or revoke admin rights, and approve leave requests.</div>
+                    <hr style="border-color: rgba(255,255,255,0.08); margin: 20px 0;" />
+                    <div id="adminControls" class="hidden">
+                        <div class="actions">
+                            <button class="btn btn-primary" type="button" onclick="showAddStaffModal()">Add staff user</button>
+                            <button class="btn btn-secondary" type="button" onclick="downloadCsv()">Download monthly CSV</button>
+                            <button class="btn btn-secondary" type="button" onclick="refreshData()">Refresh now</button>
+                        </div>
+                        <div class="field">
+                            <label for="downloadYear">Download year</label>
+                            <input id="downloadYear" type="number" min="2020" max="2099" placeholder="2026" />
+                        </div>
+                        <div class="field">
+                            <label for="downloadMonth">Download month</label>
+                            <input id="downloadMonth" type="number" min="1" max="12" placeholder="5" />
+                        </div>
+                        <div class="field">
+                            <label for="downloadStaffName">Monthly data for staff</label>
+                            <select id="downloadStaffName"><option value="">All staff</option></select>
+                        </div>
+                        <div class="field">
+                            <label for="staffGrantName">Grant or revoke admin</label>
+                            <select id="staffGrantName"><option value="">Select staff user</option></select>
+                        </div>
+                        <div class="actions">
+                            <button class="btn btn-primary" type="button" onclick="grantAdmin()">Grant admin</button>
+                            <button class="btn btn-secondary" type="button" onclick="removeAdmin()">Remove admin</button>
+                        </div>
+                        <div class="field">
+                            <label>Admin staff</label>
+                            <div class="location-chip" id="staffAdminList">None yet</div>
+                        </div>
+                        <div class="field">
+                            <label for="graphStaffSelect">Staff graph summary</label>
+                            <select id="graphStaffSelect"><option value="">Select staff user</option></select>
+                        </div>
+                        <div class="actions">
+                            <button class="btn btn-secondary" type="button" onclick="refreshGraph()">Show graph</button>
+                        </div>
+                        <div class="panel card" id="graphPanel" style="margin-top: 18px; padding: 18px;">
+                            <div class="card-header" style="padding: 16px 18px;">
+                                <h3 style="margin:0; font-size:1.1rem;">Check-in / checkout graph</h3>
+                            </div>
+                            <div id="graphContainer" style="padding: 14px 0 0;"></div>
+                        </div>
+                    </div>
+                    <div class="admin-note hidden" id="adminNoteLock">Please login with admin credentials to manage staff and leave approvals.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel card" id="activityPanel">
+            <div class="card-header">
+                <div>
+                    <h2 style="margin:0;">Staff activity feed</h2>
+                    <p style="margin: 8px 0 0; opacity:0.8;">Sessions are saved as a single record with check-in and checkout times. Admins see all staff activity.</p>
+                </div>
+            </div>
+            <div class="table-wrap" id="activityTableContainer">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Staff</th>
+                            <th>Status</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Duration</th>
+                            <th>Location</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activityBody">
+                        <tr><td colspan="7" style="opacity:.8; padding: 24px;">Loading activity...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="loginModal" class="modal-backdrop hidden">
+    <div class="modal">
+        <button class="modal-close" type="button" onclick="hideLoginModal()">×</button>
+        <h3>Sign in to continue</h3>
+        <div class="field">
+            <label for="modalStaffName">Staff name</label>
+            <select id="modalStaffName">
+                <option value="">Select a user</option>
+                <option value="vishnu">Vishnu</option>
+                <option value="isu">Isu</option>
+                <option value="rita">Rita</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="modalStaffPassword">Password</label>
+            <input id="modalStaffPassword" type="password" placeholder="Enter your password" />
+        </div>
+        <div class="actions">
+            <button class="btn btn-primary" type="button" onclick="modalStaffLogin()">Login</button>
+            <button class="btn btn-secondary" type="button" onclick="hideLoginModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div id="addStaffModal" class="modal-backdrop hidden">
+    <div class="modal">
+        <button class="modal-close" type="button" onclick="hideAddStaffModal()">×</button>
+        <h3>Add new staff user</h3>
+        <div class="field">
+            <label for="modalNewStaffName">Staff username</label>
+            <input id="modalNewStaffName" type="text" placeholder="Enter username" />
+        </div>
+        <div class="field">
+            <label for="modalNewStaffPassword">Password</label>
+            <input id="modalNewStaffPassword" type="password" placeholder="Enter password" />
+        </div>
+        <div class="actions">
+            <button class="btn btn-primary" type="button" onclick="submitAddStaff()">Create user</button>
+            <button class="btn btn-secondary" type="button" onclick="hideAddStaffModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const locationText = document.getElementById('locationText');
+    const totalCount = document.getElementById('totalCount');
+    const lastEvent = document.getElementById('lastEvent');
+    const activityBody = document.getElementById('activityBody');
+    const adminPassword = document.getElementById('adminPassword');
+    const adminStatus = document.getElementById('adminStatus');
+    const roleModeLabel = document.getElementById('roleModeLabel');
+    const staffTabBtn = document.getElementById('staffTabBtn');
+    const adminTabBtn = document.getElementById('adminTabBtn');
+    const staffPanel = document.getElementById('staffPanel');
+    const adminPanel = document.getElementById('adminPanel');
+    const tabInfo = document.getElementById('tabInfo');
+    const staffGrantName = document.getElementById('staffGrantName');
+    const staffAdminList = document.getElementById('staffAdminList');
+    const loggedInBlock = document.getElementById('loggedInBlock');
+    const loggedInName = document.getElementById('loggedInName');
+    const checkinStatusBlock = document.getElementById('checkinStatusBlock');
+    const checkinStatus = document.getElementById('checkinStatus');
+    const checkInButton = document.getElementById('checkInButton');
+    const checkOutButton = document.getElementById('checkOutButton');
+    const staffActionRow = document.getElementById('staffActionRow');
+    const loginActionRow = document.getElementById('loginActionRow');
+    const leaveCard = document.getElementById('leaveCard');
+    const leaveRequestsBody = document.getElementById('leaveRequestsBody');
+    const adminControls = document.getElementById('adminControls');
+    const pendingCountBadge = document.getElementById('pendingCountBadge');
+    const downloadYear = document.getElementById('downloadYear');
+    const downloadMonth = document.getElementById('downloadMonth');
+    const downloadStaffName = document.getElementById('downloadStaffName');
+    const graphStaffSelect = document.getElementById('graphStaffSelect');
+    const graphPanel = document.getElementById('graphPanel');
+    const graphContainer = document.getElementById('graphContainer');
+    const adminNoteLock = document.getElementById('adminNoteLock');
+    const addStaffModal = document.getElementById('addStaffModal');
+    const modalNewStaffName = document.getElementById('modalNewStaffName');
+    const modalNewStaffPassword = document.getElementById('modalNewStaffPassword');
+    const loginModal = document.getElementById('loginModal');
+    const modalStaffName = document.getElementById('modalStaffName');
+    const modalStaffPassword = document.getElementById('modalStaffPassword');
+
+    let currentLocation = { latitude: null, longitude: null };
+    let adminAuthenticated = false;
+    let activeTab = 'staff';
+    let currentStaffUser = null;
+    let currentStaffCheckedIn = false;
+    let currentCheckinTimestamp = null;
+    let staffIsAdmin = false;
+
+    function setActiveTab(tab) {
+        activeTab = tab;
+        if (tab === 'admin') {
+            staffPanel.classList.add('hidden');
+            adminPanel.classList.remove('hidden');
+            staffTabBtn.classList.remove('active');
+            adminTabBtn.classList.add('active');
+            tabInfo.textContent = 'Admin console: login to view all staff details, approve leave, or manage users.';
+        } else {
+            staffPanel.classList.remove('hidden');
+            adminPanel.classList.add('hidden');
+            staffTabBtn.classList.add('active');
+            adminTabBtn.classList.remove('active');
+            tabInfo.textContent = 'Use the staff tab to submit your own check-in/check-out and leave requests.';
+        }
+        updateRoleMode();
+        updateAdminVisibility();
+        refreshData();
+        loadLeaveRequests();
+    }
+
+    function updateRoleMode() {
+        if (activeTab === 'admin' && (adminAuthenticated || staffIsAdmin)) {
+            roleModeLabel.textContent = 'Admin mode';
+            adminStatus.textContent = staffIsAdmin
+                ? 'Logged in as admin staff. All staff activity and leave requests are visible.'
+                : 'Logged in as superuser. All staff activity and leave requests are visible.';
+        } else if (activeTab === 'admin') {
+            roleModeLabel.textContent = 'Admin login required';
+            adminStatus.textContent = 'Enter admin password or log in as an admin staff user to unlock admin features.';
+        } else {
+            roleModeLabel.textContent = 'Staff view';
+            adminStatus.textContent = adminAuthenticated
+                ? 'Superuser is active. Staff dashboard is still personal.'
+                : staffIsAdmin
+                    ? 'Logged in as admin staff. You can switch to Admin Console.'
+                    : 'Not logged in as admin. Staff dashboard is personal only.';
+        }
+    }
+
+    function updateCheckinState(status) {
+        currentStaffCheckedIn = status.checkedIn || false;
+        currentCheckinTimestamp = status.checkinTimestamp ? new Date(status.checkinTimestamp) : null;
+        if (status.staffName) {
+            loggedInBlock.classList.remove('hidden');
+            loggedInName.textContent = status.staffName;
+            staffActionRow.classList.remove('hidden');
+            loginActionRow.classList.add('hidden');
+            leaveCard.classList.remove('hidden');
+        } else {
+            loggedInBlock.classList.add('hidden');
+            loggedInName.textContent = 'Not logged in';
+            staffActionRow.classList.add('hidden');
+            loginActionRow.classList.remove('hidden');
+            leaveCard.classList.add('hidden');
+        }
+
+        if (currentStaffCheckedIn) {
+            checkinStatusBlock.classList.remove('hidden');
+            updateCheckinStatus();
+            checkInButton.disabled = true;
+            checkOutButton.disabled = false;
+        } else if (status.staffName) {
+            checkinStatusBlock.classList.remove('hidden');
+            checkinStatus.textContent = 'Ready to check in';
+            checkInButton.disabled = false;
+            checkOutButton.disabled = true;
+        } else {
+            checkinStatusBlock.classList.add('hidden');
+            checkInButton.disabled = true;
+            checkOutButton.disabled = true;
+        }
+
+        if (status.staffName && currentLocation.latitude && currentLocation.longitude) {
+            document.getElementById('checkinDetailsBlock').classList.remove('hidden');
+        } else {
+            document.getElementById('checkinDetailsBlock').classList.add('hidden');
+        }
+    }
+
+    function updateCheckinStatus() {
+        if (!currentCheckinTimestamp) return;
+        const now = Date.now();
+        const delta = now - currentCheckinTimestamp.getTime();
+        const seconds = Math.floor(delta / 1000) % 60;
+        const minutes = Math.floor(delta / 60000) % 60;
+        const hours = Math.floor(delta / 3600000);
+        const parts = [];
+        if (hours) parts.push(`${hours}h`);
+        if (minutes || hours) parts.push(`${minutes}m`);
+        parts.push(`${seconds}s`);
+        checkinStatus.textContent = `Checked in ${parts.join(' ')} ago`;
+    }
+
+    async function loadStaffStatus() {
+        const response = await fetch('/api/staff/status');
+        if (!response.ok) {
+            updateCheckinState({});
+            return;
+        }
+        const data = await response.json();
+        currentStaffUser = data.staffName || null;
+        staffIsAdmin = data.isAdmin === true;
+        updateCheckinState({
+            staffName: data.staffName,
+            checkedIn: data.checkedIn,
+            checkinTimestamp: data.checkinTimestamp
+        });
+        updateRoleMode();
+    }
+
+    async function staffLogout() {
+        await fetch('/api/staff/logout', { method: 'POST' });
+        currentStaffUser = null;
+        clearModalLogin();
+        await loadStaffStatus();
+        refreshData();
+        loadLeaveRequests();
+    }
+
+    async function modalStaffLogin() {
+        const name = modalStaffName.value;
+        const password = modalStaffPassword.value;
+        if (!name) {
+            alert('Select a staff username before logging in.');
+            return;
+        }
+        if (!password) {
+            alert('Enter your password.');
+            return;
+        }
+        const response = await fetch('/api/staff/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ staffName: name, password })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            currentStaffUser = result.staffName;
+            staffIsAdmin = result.isAdmin === true;
+            hideLoginModal();
+            clearModalLogin();
+            await loadStaffStatus();
+            await refreshData();
+            await loadLeaveRequests();
+        } else {
+            alert(result.message || 'Login failed.');
+        }
+    }
+
+    function showLoginModal() {
+        loginModal.classList.remove('hidden');
+    }
+
+    function hideLoginModal() {
+        loginModal.classList.add('hidden');
+    }
+
+    function clearModalLogin() {
+        modalStaffPassword.value = '';
+    }
+
+    async function adminLogin() {
+        const response = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: adminPassword.value })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            adminAuthenticated = true;
+            adminPassword.value = '';
+            updateRoleMode();
+            updateAdminVisibility();
+            await loadStaffUsers();
+            await refreshData();
+            await loadLeaveRequests();
+        } else {
+            alert(result.message);
+        }
+    }
+
+    async function adminLogout() {
+        await fetch('/api/admin/logout', { method: 'POST' });
+        adminAuthenticated = false;
+        updateRoleMode();
+        updateAdminVisibility();
+        await loadStaffUsers();
+        await refreshData();
+        await loadLeaveRequests();
+    }
+
+    async function loadStaffUsers() {
+        const response = await fetch('/api/staff/users');
+        if (!response.ok) return;
+        const data = await response.json();
+        const users = Array.isArray(data.users) ? data.users : [];
+        const admins = new Set(Array.isArray(data.admins) ? data.admins : Array.from(data.admins || []));
+        const options = '<option value="">Select staff user</option>' + users.map(user => `<option value="${user}">${user}</option>`).join('');
+        staffGrantName.innerHTML = options;
+        downloadStaffName.innerHTML = '<option value="">All staff</option>' + users.map(user => `<option value="${user}">${user}</option>`).join('');
+        graphStaffSelect.innerHTML = '<option value="">Select staff user</option>' + users.map(user => `<option value="${user}">${user}</option>`).join('');
+        staffAdminList.textContent = admins.size ? Array.from(admins).join(', ') : 'None yet';
+        updateAdminVisibility();
+    }
+
+    function updateAdminVisibility() {
+        const hasAdminAccess = adminAuthenticated || staffIsAdmin;
+        if (activeTab === 'admin' && hasAdminAccess) {
+            adminControls.classList.remove('hidden');
+            adminNoteLock.classList.add('hidden');
+        } else if (activeTab === 'admin') {
+            adminControls.classList.add('hidden');
+            adminNoteLock.classList.remove('hidden');
+        }
+        pendingCountBadge.textContent = 'Pending leave: 0';
+        graphPanel.classList.toggle('hidden', !hasAdminAccess);
+    }
+
+    function showAddStaffModal() {
+        addStaffModal.classList.remove('hidden');
+    }
+
+    function hideAddStaffModal() {
+        addStaffModal.classList.add('hidden');
+        modalNewStaffName.value = '';
+        modalNewStaffPassword.value = '';
+    }
+
+    async function submitAddStaff() {
+        const name = modalNewStaffName.value.trim();
+        const password = modalNewStaffPassword.value.trim();
+        if (!name || !password) {
+            alert('Provide both staff username and password.');
+            return;
+        }
+        const response = await fetch('/api/staff/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ staffName: name, password })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            alert(result.message);
+            hideAddStaffModal();
+            await loadStaffUsers();
+        } else {
+            alert(result.message || 'Could not add staff user.');
+        }
+    }
+
+    async function grantAdmin() {
+        const staffName = staffGrantName.value;
+        if (!staffName) {
+            alert('Select a staff user to promote.');
+            return;
+        }
+        const response = await fetch('/api/staff/grant-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ staffName })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            alert(result.message);
+            if (result.whatsappLink) {
+                window.open(result.whatsappLink, '_blank');
+            }
+            await loadStaffUsers();
+            await loadStaffStatus();
+            refreshData();
+        } else {
+            alert(result.message || 'Could not grant admin rights.');
+        }
+    }
+
+    async function removeAdmin() {
+        const staffName = staffGrantName.value;
+        if (!staffName) {
+            alert('Select an admin user to remove.');
+            return;
+        }
+        const response = await fetch('/api/staff/remove-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ staffName })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            alert(result.message);
+            await loadStaffUsers();
+            await loadStaffStatus();
+            refreshData();
+        } else {
+            alert(result.message || 'Could not remove admin rights.');
+        }
+    }
+
+    async function addStaffUser() {
+        showAddStaffModal();
+    }
+
+    async function refreshData() {
+        const params = new URLSearchParams();
+        if (activeTab === 'admin' && (adminAuthenticated || staffIsAdmin)) {
+            params.append('superuser', 'true');
+        }
+        const res = await fetch('/api/activities?' + params.toString(), { cache: 'no-store' });
+        if (!res.ok) return;
+
+        const activities = await res.json();
+        activityBody.innerHTML = activities.length ? activities.map(renderRow).join('') : '<tr><td colspan="7" style="opacity:.8; padding: 24px;">No entries found. Log in or switch to the Admin Console.</td></tr>';
+        totalCount.textContent = activities.length;
+        lastEvent.textContent = activities.length ? new Date(activities[0].checkInTime).toLocaleString() : '—';
+    }
+
+    function renderRow(entry) {
+        const isShort = entry.status === 'COMPLETED' && entry.checkOutTime && (new Date(entry.checkOutTime).getTime() - new Date(entry.checkInTime).getTime()) < 9 * 3600 * 1000;
+        const labelClass = entry.status === 'COMPLETED' ? 'status-out' : 'status-pending';
+        const statusLabel = entry.status === 'COMPLETED' ? 'Completed' : 'In progress';
+        const checkOut = entry.checkOutTime ? new Date(entry.checkOutTime).toLocaleString() : '—';
+        const duration = entry.checkOutTime ? formatDuration(entry.checkInTime, entry.checkOutTime) : (entry.status === 'PENDING' ? runningDuration(entry.checkInTime) : '—');
+        return `<tr class="${isShort ? 'warning-row' : ''}">
+            <td>${escapeHtml(entry.staffName)}</td>
+            <td><span class="status-chip ${labelClass}">${statusLabel}</span></td>
+            <td>${new Date(entry.checkInTime).toLocaleString()}</td>
+            <td>${checkOut}</td>
+            <td>${duration}</td>
+            <td>${entry.latitude ? entry.latitude.toFixed(4) : '—'} , ${entry.longitude ? entry.longitude.toFixed(4) : '—'}</td>
+            <td>${escapeHtml(entry.note || '—')}</td>
+        </tr>`;
+    }
+
+    function formatDuration(startTimestamp, endTimestamp) {
+        const start = new Date(startTimestamp).getTime();
+        const end = new Date(endTimestamp).getTime();
+        const totalSeconds = Math.max(0, Math.floor((end - start) / 1000));
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        const parts = [];
+        if (hours) parts.push(`${hours}h`);
+        if (minutes || hours) parts.push(`${minutes}m`);
+        parts.push(`${seconds}s`);
+        return parts.join(' ');
+    }
+
+    function runningDuration(startTimestamp) {
+        const start = new Date(startTimestamp).getTime();
+        return formatDuration(start, Date.now());
+    }
+
+    function escapeHtml(value) {
+        return value ? String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+    }
+
+    async function submitAction(action) {
+        if (!currentStaffUser) {
+            alert('Please log in before checking in or out.');
+            return;
+        }
+        const payload = {
+            action,
+            note: document.getElementById('note').value,
+            latitude: currentLocation.latitude,
+            longitude: currentLocation.longitude
+        };
+        const response = await fetch('/api/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            await loadStaffStatus();
+            await refreshData();
+            await loadLeaveRequests();
+        } else {
+            alert(result.message || 'Action could not be completed.');
+        }
+    }
+
+    async function submitLeaveRequest() {
+        if (!currentStaffUser) {
+            alert('Log in to submit a leave request.');
+            return;
+        }
+        const date = document.getElementById('leaveDate').value;
+        const note = document.getElementById('leaveNote').value;
+        const response = await fetch('/api/leave/request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date, note })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            alert(result.message);
+            document.getElementById('leaveDate').value = '';
+            document.getElementById('leaveNote').value = '';
+            await loadStaffStatus();
+            await refreshData();
+            await loadLeaveRequests();
+        } else {
+            alert(result.message || 'Could not submit leave request.');
+        }
+    }
+
+    async function loadLeaveRequests() {
+        const response = await fetch('/api/leave/requests', { cache: 'no-store' });
+        if (!response.ok) {
+            leaveRequestsBody.innerHTML = '<tr><td colspan="5" style="opacity:.78; padding: 18px;">Unable to load leave requests.</td></tr>';
+            return;
+        }
+        const requests = await response.json();
+        const visibleRequests = requests.filter(request => {
+            if (adminAuthenticated || staffIsAdmin) {
+                return true;
+            }
+            return request.staffName === currentStaffUser;
+        });
+        const pendingCount = visibleRequests.filter(request => request.status === 'PENDING').length;
+        pendingCountBadge.textContent = `Pending leave: ${pendingCount}`;
+        leaveRequestsBody.innerHTML = visibleRequests.length
+            ? visibleRequests.map(renderLeaveRow).join('')
+            : '<tr><td colspan="5" style="opacity:.78; padding: 18px;">No leave requests yet.</td></tr>';
+        if (currentStaffUser) {
+            leaveCard.classList.remove('hidden');
+        }
+        updateAdminVisibility();
+    }
+
+    function renderLeaveRow(request) {
+        const statusClass = request.status === 'APPROVED' ? 'status-in' : request.status === 'REJECTED' ? 'status-out' : 'status-pending';
+        const actions = (adminAuthenticated || staffIsAdmin) && request.status === 'PENDING'
+            ? `<button class="btn btn-primary" style="margin-right: 8px;" type="button" onclick='approveLeaveRequest(${JSON.stringify(String(request.id))})'>Approve</button><button class="btn btn-secondary" type="button" onclick='rejectLeaveRequest(${JSON.stringify(String(request.id))})'>Reject</button>`
+            : '';
+        return `<tr>
+            <td>${escapeHtml(request.staffName)}</td>
+            <td>${new Date(request.requestDate).toLocaleDateString()}</td>
+            <td>${escapeHtml(request.note)}</td>
+            <td><span class="status-chip ${statusClass}">${escapeHtml(request.status)}</span></td>
+            <td>${actions}</td>
+        </tr>`;
+    }
+
+    async function approveLeaveRequest(requestId) {
+        const response = await fetch('/api/leave/approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requestId })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            await loadLeaveRequests();
+            await refreshData();
+        } else {
+            alert(result.message || 'Unable to approve request.');
+        }
+    }
+
+    async function rejectLeaveRequest(requestId) {
+        const response = await fetch('/api/leave/reject', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requestId })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+            await loadLeaveRequests();
+            await refreshData();
+        } else {
+            alert(result.message || 'Unable to reject request.');
+        }
+    }
+
+    async function downloadCsv() {
+        if (!(adminAuthenticated || staffIsAdmin)) {
+            alert('Admin access required to download CSV.');
+            return;
+        }
+        const year = downloadYear.value ? Number(downloadYear.value) : undefined;
+        const month = downloadMonth.value ? Number(downloadMonth.value) : undefined;
+        const staffName = downloadStaffName.value || undefined;
+        const params = new URLSearchParams({ superuser: 'true' });
+        if (year) params.append('year', String(year));
+        if (month) params.append('month', String(month));
+        if (staffName) params.append('staffName', staffName);
+        const url = '/api/admin/download-csv?' + params.toString();
+        window.location.href = url;
+    }
+
+    async function refreshGraph() {
+        if (!(adminAuthenticated || staffIsAdmin)) {
+            alert('Admin access required to view graphs.');
+            return;
+        }
+        const staffName = graphStaffSelect.value;
+        if (!staffName) {
+            alert('Select a staff user to view the graph.');
+            return;
+        }
+        const year = downloadYear.value ? Number(downloadYear.value) : undefined;
+        const month = downloadMonth.value ? Number(downloadMonth.value) : undefined;
+        const params = new URLSearchParams({ superuser: 'true', staffName });
+        if (year) params.append('year', String(year));
+        if (month) params.append('month', String(month));
+        const res = await fetch('/api/activities?' + params.toString());
+        if (!res.ok) {
+            alert('Could not load graph data.');
+            return;
+        }
+        const activities = await res.json();
+        const rows = activities.filter(item => item.checkOutTime).map(item => ({
+            label: new Date(item.checkInTime).toLocaleDateString(),
+            duration: (new Date(item.checkOutTime).getTime() - new Date(item.checkInTime).getTime()) / 3600000,
+            note: item.note || 'No note'
+        }));
+        if (!rows.length) {
+            graphContainer.innerHTML = '<div style="opacity:.8; padding: 18px;">No completed sessions available for this staff.</div>';
+            return;
+        }
+        const maxDuration = Math.max(...rows.map(row => row.duration));
+        graphContainer.innerHTML = rows.map(row => `
+            <div class="graph-row">
+                <strong>${escapeHtml(row.label)}</strong>
+                <div class="graph-bar" style="width: ${Math.max(20, Math.round((row.duration / Math.max(maxDuration, 1)) * 100))}%;">
+                    <span>${row.duration.toFixed(1)}h</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function updateLocationDisplay() {
+        if (currentLocation.latitude && currentLocation.longitude) {
+            locationText.textContent = `${currentLocation.latitude.toFixed(5)}, ${currentLocation.longitude.toFixed(5)}`;
+        } else {
+            locationText.textContent = 'Allow location access for live check-in';
+        }
+    }
+
+    function requestLocation() {
+        if (!navigator.geolocation) {
+            locationText.textContent = 'Geolocation not supported in this browser.';
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(position => {
+            currentLocation.latitude = position.coords.latitude;
+            currentLocation.longitude = position.coords.longitude;
+            updateLocationDisplay();
+        }, error => {
+            locationText.textContent = 'Location blocked or unavailable.';
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 });
+    }
+
+    window.addEventListener('load', async () => {
+        requestLocation();
+        await loadStaffStatus();
+        await loadStaffUsers();
+        updateRoleMode();
+        await refreshData();
+        await loadLeaveRequests();
+        setInterval(requestLocation, 30000);
+        setInterval(async () => {
+            await refreshData();
+            await loadLeaveRequests();
+        }, 3000);
+        setInterval(updateTimers, 1000);
+    });
+    window.addEventListener('focus', async () => {
+        await loadStaffStatus();
+        await refreshData();
+        await loadLeaveRequests();
+    });
+
+    function updateTimers() {
+        if (currentStaffCheckedIn) {
+            updateCheckinStatus();
+        }
+        document.querySelectorAll('tbody tr').forEach(row => {
+            const statusText = row.querySelector('td:nth-child(2)')?.textContent?.trim();
+            const durationCell = row.querySelector('td:nth-child(5)');
+            const checkInText = row.querySelector('td:nth-child(3)')?.textContent;
+            if (statusText === 'In progress' && durationCell && checkInText && checkInText !== '—') {
+                const checkInTime = new Date(checkInText).getTime();
+                durationCell.textContent = formatDuration(checkInTime, Date.now());
+            }
+        });
+    }
+</script>
+</body>
+</html>
